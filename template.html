@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>История Казахстана · ГЭК 2026–2027</title>
+<meta name="theme-color" content="#191b20">
+<style>
+__CSS__
+</style>
+<header><strong>История Казахстана · ГЭК</strong><h1>Тесты 2026–2027</h1></header>
+<main aria-live="polite"></main>
+<script>
+const sections=__DATA__, main=document.querySelector('main');
+let current=0, pos=0, quiz=[], picks=[];
+function node(parent,tag,value='',cls='',click){
+ const el=document.createElement(tag);
+ el.textContent=value; el.className=cls;
+ if(click)el.onclick=click;
+ parent.append(el);return el;
+}
+function clear(){main.replaceChildren();window.scrollTo(0,0)}
+function menu(){
+ clear();
+ node(main,'h2','Выберите раздел');
+
+ const grid=node(main,'div','','grid');
+ let total=0;
+ sections.forEach((group,n)=>{
+  const btn=node(grid,'button','Раздел '+(n+1),'section',()=>start(n));
+  node(btn,'small','Вопросы '+group[0][3]+'–'+group[group.length-1][3]);
+  total+=group.length;
+ });
+ const footer=node(main,'footer');
+ for(const t of [total+' вопросов',sections.length+' раздела','Автоподсчёт'])node(footer,'span',t,'tag');
+}
+function start(n){
+ current=n;pos=0;picks=[];
+ quiz=sections[n].map(([title,choices,correct,number])=>{
+  const order=choices.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [order[i],order[j]]=[order[j],order[i]];
+  }
+  return {title,choices,order,correct,number};
+ });
+ show();
+}
+function show(){
+ clear();
+ const row=node(main,'div','','row');
+ node(row,'button','Раздел '+(current+1)+' ‹','',menu).title='К разделам';
+ node(node(row,'div','','track'),'div').style.width=100*(pos+1)/quiz.length+'%';
+ node(row,'div',(pos+1)+' / '+quiz.length);
+ node(main,'div','Вопрос '+quiz[pos].number,'label');
+ const {title,choices,order,correct,number}=quiz[pos];
+ node(main,'h2',title,'question');
+ const buttons=order.map((id,index)=>{
+  const btn=node(main,'button','','answer',()=>{picks[pos]=id;mark()});
+  node(btn,'b',String.fromCharCode(65+index));
+  node(btn,'span',choices[id]);
+  return btn;
+ });
+ const nav=node(main,'nav');
+ node(nav,'button','← Назад','',()=>{pos--;show()}).disabled=pos===0;
+ const last=pos===quiz.length-1;
+ const next=node(nav,'button',last?'Результат →':'Далее →','primary',()=>{if(last)result();else{pos++;show()}});
+ next.disabled=true;
+ function mark(){
+  next.disabled=false;
+  buttons.forEach((btn,i)=>{
+   btn.disabled=true;
+   const id=order[i];
+   if(id===correct || id===picks[pos]){
+    btn.classList.add(id===correct?'good':'bad');
+    node(btn,'i',id===correct?'✓':'×');
+    if(id===picks[pos])btn.setAttribute('aria-pressed','true');
+   }
+  });
+ }
+ if(picks[pos]!==undefined)mark();
+}
+function result(){
+ clear();
+ node(main,'div','Раздел '+(current+1),'label');
+ node(main,'h2','Правильных ответов — '+picks.filter((id,i)=>id===quiz[i].correct).length+' из '+quiz.length);
+ const nav=node(main,'nav');
+ node(nav,'button','К разделам','',menu);
+ node(nav,'button','Пройти ещё раз','primary',()=>start(current));
+}
+menu();
+</script>
+</html>
